@@ -111,7 +111,7 @@ details.ex summary::-webkit-details-marker{display:none}
 .sets{display:grid;grid-template-columns:52px 1fr 1fr 44px;gap:8px;align-items:center}
 .sets .h{font-size:12px;color:var(--mute)}
 .sets .sn{font:700 20px var(--display);color:var(--mute)}
-.sets input[type=number]{width:100%;box-sizing:border-box;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:16px var(--body);font-variant-numeric:tabular-nums}
+.sets input[type=number],.sets input[inputmode=decimal]{width:100%;box-sizing:border-box;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:16px var(--body);font-variant-numeric:tabular-nums}
 .sets input[type=checkbox]{appearance:none;width:32px;height:32px;margin:0;border:2px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;justify-self:center;display:grid;place-items:center}
 .sets input[type=checkbox]:checked{background:var(--ok);border-color:var(--ok)}
 .sets input[type=checkbox]:checked::after{content:"";width:9px;height:16px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-2px)}
@@ -159,7 +159,7 @@ body.hasdock .wrap{padding-bottom:110px}
 .wo-goal b{font:700 24px/1 var(--display)}
 .wo-in .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .wo-in label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
-.wo-in input[type=number]{width:100%;box-sizing:border-box;padding:14px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:700 30px var(--display);font-variant-numeric:tabular-nums;text-align:center}
+.wo-in input[type=number],.wo-in input[inputmode=decimal]{width:100%;box-sizing:border-box;padding:14px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:700 30px var(--display);font-variant-numeric:tabular-nums;text-align:center}
 .big{width:100%;border:0;border-radius:16px;background:var(--accent);color:var(--accent-ink);font:700 26px var(--display);text-transform:uppercase;letter-spacing:.02em;padding:20px 12px;cursor:pointer;white-space:nowrap}
 .big.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line);font-size:20px;padding:14px 12px}
 .wo-more{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px 14px}
@@ -437,7 +437,7 @@ table.mini th{color:var(--mute);font-weight:600}
 .wo-in .fld label{font-size:13px}
 .stp{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:4px;align-items:stretch}
 .sb{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;font:600 26px var(--body);cursor:pointer;padding:0;line-height:1}
-.stp input[type=number]{padding:12px 2px;font-size:28px;-moz-appearance:textfield}
+.stp input[type=number],.stp input[inputmode=decimal]{padding:12px 2px;font-size:28px;-moz-appearance:textfield}
 .stp input::-webkit-outer-spin-button,.stp input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .h3s{font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:14px 0 6px}
 .wo-links{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding-bottom:6px}
@@ -1267,7 +1267,7 @@ function renderWO(){
      +'<div class="wo-goal"><span>Ziel<br><b>'+e.r+(e.time?' Sek.':' Wdh.')+'</b></span><span style="text-align:right">Pause danach<br><b>'+e.p+'</b></span></div>'
      +lastBox(e,last,sg)
      +'<div class="fields">'
-     +(e.time?'':'<div class="fld"><label for="wkg">Gewicht (kg)</label><div class="stp"><button type="button" class="sb" data-st="wkg" data-d="-'+stepKg+'" aria-label="Gewicht verringern">−</button><input type="number" inputmode="decimal" step="0.5" min="0" id="wkg" value="'+(kg!=null?kg:'')+'"><button type="button" class="sb" data-st="wkg" data-d="'+stepKg+'" aria-label="Gewicht erhöhen">+</button></div></div>')
+     +(e.time?'':'<div class="fld"><label for="wkg">Gewicht (kg)</label><div class="stp"><button type="button" class="sb" data-st="wkg" data-d="-'+stepKg+'" aria-label="Gewicht verringern">−</button><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" step="0.5" min="0" id="wkg" value="'+(kg==null||kg===''?'':(typeof kg==='number'?nf(kg):esc(kg)))+'"><button type="button" class="sb" data-st="wkg" data-d="'+stepKg+'" aria-label="Gewicht erhöhen">+</button></div></div>')
      +'<div class="fld'+(e.time?' full':'')+'"><label for="wrp">'+(e.time?'Sekunden':'Wiederholungen')+'</label><div class="stp"><button type="button" class="sb" data-st="wrp" data-d="-'+(e.time?5:1)+'" aria-label="weniger">−</button><input type="number" inputmode="numeric" step="1" min="0" id="wrp" value="'+(rp!=null?rp:'')+'"><button type="button" class="sb" data-st="wrp" data-d="'+(e.time?5:1)+'" aria-label="mehr">+</button></div></div></div>'
      +'<div class="stick"><button class="big" id="wdone" type="button">Satz fertig</button></div>'
      +(WU[e.n]!=null&&si===0&&!e.time?'<details class="wo-more" id="wuwrap"><summary>Aufwärmsätze</summary><div id="wuc" class="wuc"></div></details>':'')
@@ -1348,7 +1348,7 @@ function adjRest(sec){
 function stepField(id,dlt){
   var el=$(id);if(!el)return;
   var v=num(el.value)+dlt;if(v<0)v=0;
-  el.value=String(Math.round(v*100)/100);
+  el.value=el.inputMode==='decimal'?nf(v):String(Math.round(v*100)/100);
   if(id==='wkg')updWU();
 }
 function swapSheet(d,ei){
@@ -1586,7 +1586,7 @@ function planDayHtml(d){
     for(var si=0;si<e.s;si++){
       var key=d.k+'.'+ei+'.'+si,v=store[key]||{},pf=pref(e,last,sg,si);
       h+='<span class="sn">'+(si+1)+'</span>'
-        +'<input type="number" inputmode="decimal" step="0.5" min="0" id="kg-'+key+'" data-key="'+key+'" data-f="kg" data-pf="'+(pf.kg!==''?pf.kg:'')+'" placeholder="'+(pf.kg!==''?nf(pf.kg):'kg')+'" aria-label="Gewicht Satz '+(si+1)+' von '+esc(e.n)+'" value="'+(v.kg!=null?esc(v.kg):'')+'">'
+        +'<input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" step="0.5" min="0" id="kg-'+key+'" data-key="'+key+'" data-f="kg" data-pf="'+(pf.kg!==''?pf.kg:'')+'" placeholder="'+(pf.kg!==''?nf(pf.kg):'kg')+'" aria-label="Gewicht Satz '+(si+1)+' von '+esc(e.n)+'" value="'+(v.kg!=null?esc(v.kg):'')+'">'
         +'<input type="number" inputmode="numeric" step="1" min="0" id="rp-'+key+'" data-key="'+key+'" data-f="reps" data-pf="'+(pf.reps!==''?pf.reps:'')+'" placeholder="'+(pf.reps!==''?nf(pf.reps):(e.time?'s':'Wdh.'))+'" aria-label="Wiederholungen Satz '+(si+1)+' von '+esc(e.n)+'" value="'+(v.reps!=null?esc(v.reps):'')+'">'
         +'<input type="checkbox" id="dn-'+key+'" data-key="'+key+'" data-f="done" aria-label="Satz '+(si+1)+' von '+esc(e.n)+' erledigt"'+(isDoneV(v)?' checked':'')+'>';
     }
@@ -1691,7 +1691,7 @@ function hEx(){
   return h;
 }
 function hBody(){
-  var h='<section class="card2"><div class="c-h"><h3>Körpergewicht</h3></div><div class="frm"><label class="fl" for="bw">Heute (kg)</label><div class="frm-r"><input type="number" inputmode="decimal" step="0.1" min="20" max="300" id="bw" class="in" placeholder="'+(BODY.length?nf(BODY[BODY.length-1].kg):'z. B. 75,5')+'"><button class="btn" data-act="bodySave" type="button">Speichern</button></div></div></section>';
+  var h='<section class="card2"><div class="c-h"><h3>Körpergewicht</h3></div><div class="frm"><label class="fl" for="bw">Heute (kg)</label><div class="frm-r"><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" step="0.1" min="20" max="300" id="bw" class="in" placeholder="'+(BODY.length?nf(BODY[BODY.length-1].kg):'z. B. 75,5')+'"><button class="btn" data-act="bodySave" type="button">Speichern</button></div></div></section>';
   var cut=ds(addD(new Date(),-180)),pts=BODY.filter(function(b){return b.d>=cut;}).map(function(b){return {d:b.d,v:b.kg,t:''};});
   if(pts.length){
     h+='<section class="card2"><div class="c-h"><h3>Verlauf</h3><span>letzte 6 Monate</span></div>'+lineChart(pts,{unit:'kg',dec:1,label:'Körpergewicht',col:'Gewicht'});

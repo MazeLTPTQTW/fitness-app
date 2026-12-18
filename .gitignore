@@ -1,0 +1,5 @@
+﻿node_modules/
+.claude/settings.local.json
+*.log
+test-results/
+playwright-report/

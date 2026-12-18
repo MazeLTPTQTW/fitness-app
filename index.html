@@ -1151,7 +1151,10 @@ try{var sv0=JSON.parse(localStorage.getItem(SKEY)||'null');if(sv0&&typeof sv0===
 if(S.on&&Date.now()-S.start>8*3600*1000)S.on=0;
 function sSave(){try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){storageFail();}}
 var AC=null,WL=null,endArm=0,lastTick=0;
-function unlock(){try{var C=window.AudioContext||window.webkitAudioContext;if(C&&!AC)AC=new C();if(AC&&AC.state==='suspended')AC.resume();}catch(e){}}
+/* iPhone (Safari 16.4+): Art der Töne. "transient" = kurze Hinweistöne, sollen auch bei Stumm-Schalter
+   kommen und Musik nur kurz leiser machen. "auto" = Standard (Stumm-Schalter macht stumm). Am Gerät prüfen. */
+function audioMode(){try{if(navigator.audioSession)navigator.audioSession.type=SET.sndMute?'transient':'auto';}catch(e){}}
+function unlock(){audioMode();try{var C=window.AudioContext||window.webkitAudioContext;if(C&&!AC)AC=new C();if(AC&&AC.state==='suspended')AC.resume();}catch(e){}}
 function wake(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){WL=l;}).catch(function(){});}catch(e){}}
 function unwake(){try{if(WL)WL.release();WL=null;}catch(e){}}
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.on)wake();});
@@ -1758,7 +1761,8 @@ function viewMore(){
     +'<details class="fold2"><summary>Aus Text einfügen</summary><textarea id="pasteBk" class="note" rows="3" placeholder="Kopierte Sicherung hier einfügen"></textarea><button class="btn ghost" data-act="pasteBk" type="button">Laden</button></details>'+storageLine()+'<button class="lnk danger" data-act="wipe" type="button">Alle Daten löschen</button></section>';
   h+=installCard();
   h+='<section class="card2"><div class="c-h"><h3>Darstellung und Ton</h3></div><div class="seg" role="group" aria-label="Farbschema">'+[['auto','Automatisch'],['light','Hell'],['dark','Dunkel']].map(function(t){return '<button type="button" data-act="theme" data-t="'+t[0]+'" aria-pressed="'+((SET.theme||'auto')===t[0])+'">'+t[1]+'</button>';}).join('')+'</div>'
-    +'<div class="row"><span>Ton und Vibration im Training</span><button type="button" class="sw" role="switch" aria-checked="'+SND+'" data-act="toggleSnd" aria-label="Ton im Training"><i></i></button></div></section>';
+    +'<div class="row"><span>Ton und Vibration im Training</span><button type="button" class="sw" role="switch" aria-checked="'+SND+'" data-act="toggleSnd" aria-label="Ton im Training"><i></i></button></div>'
+    +(navigator.audioSession?'<div class="row"><span>Töne auch bei Stumm-Schalter<br><small class="mute">Musik wird dabei kurz leiser</small></span><button type="button" class="sw" role="switch" aria-checked="'+!!SET.sndMute+'" data-act="toggleMute" aria-label="Töne auch bei Stumm-Schalter"><i></i></button></div>':'')+'</section>';
   h+='<section class="card2"><div class="c-h"><h3>Ziele</h3></div><div class="frm"><label class="fl" for="goalp2">Proteinziel pro Tag (g)</label><div class="frm-r"><input class="in" id="goalp2" type="number" inputmode="numeric" min="30" max="400" value="'+SET.goalP+'"><button class="btn" data-act="goalSave2" type="button">Speichern</button></div></div></section>';
   h+='<section class="card2"><div class="c-h"><h3>Trainingsblock</h3><span>Woche '+bi.week+'</span></div><p class="c-p">Nach etwa 6 bis 8 harten Wochen hilft eine Deload-Woche: halb so viele Sätze, Gewichte rund 10 % leichter. Die App erinnert dich ab Woche 7.</p><div class="btns"><button class="btn ghost" data-act="deloadOn" type="button">Diese Woche ist Deload</button><button class="btn ghost" data-act="newBlock" type="button">Neuen Block starten</button></div></section>';
   return h;
@@ -1978,6 +1982,7 @@ ACT.install=function(){
   p.prompt();
   (p.userChoice||Promise.resolve()).then(function(){PWA.prompt=null;render();});
 };
+ACT.toggleMute=function(){SET.sndMute=!SET.sndMute;saveSet();audioMode();if(SND){unlock();sfx('on');}render();};
 ACT.hideInstall=function(){SET.hideInstall=1;saveSet();render();};
 
 /* ================= Start ================= */

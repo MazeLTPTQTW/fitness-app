@@ -5,10 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trainingsplan</title>
 <meta name="claude:search" content="Wochentrainingsplan fürs Fitnessstudio mit 5 Trainingstagen (Mo, Di, Mi, Fr, Sa) in der Art einer Fitness-App. Übungskarten mit Fotos, Technik-Tipps, Griffvarianten und Gewichts-Tracker. Mit unterer Menüleiste (Heute, Plan, Verlauf, Essen, Mehr), geführtem Training mit Pausen-Timer, Gewichtsverlauf mit Kurven und Rekorden, Protein-Zähler und Sicherung. Heller und dunkler Modus, fürs Handy gebaut.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#f2f4f7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Training">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Schriften lokal (Barlow, SIL Open Font License, siehe fonts/OFL.txt), damit sie auch offline da sind */
+@font-face{font-family:'Barlow';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/barlow-400.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/barlow-500.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-600.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-600.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-700.woff2) format('woff2')}
 
 /* Layout: schmale Trainings-App-Spalte. Tage als Tabs, Übungen als Karten mit Fotos, Trainingsmodus als Vollbild */
 :root{--bg:#f2f4f7;--surface:#fff;--ink:#10151d;--mute:#5b6675;--line:#dde2e9;--accent:#2b4eff;--accent-ink:#fff;--ok:#16875b;
@@ -763,7 +776,16 @@ var QUICK=[
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function ld(k,def){try{var v=JSON.parse(localStorage.getItem(k));return v==null?def:v;}catch(e){return def;}}
-function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}if(typeof SYNC!=='undefined'&&k.indexOf('trainingsplan-')===0&&k!=='trainingsplan-session-v2'&&k!=='trainingsplan-view'&&k!=='trainingsplan-sync-v1')SYNC.touch();}
+/* Speichern fehlgeschlagen (meist: Speicher voll): laut warnen statt still Daten zu verlieren */
+var storeFailAt=0;
+function storageFail(){
+  if(Date.now()-storeFailAt<15000)return;storeFailAt=Date.now();
+  if(typeof toast==='function'&&$('toast'))toast('Achtung: Speichern ging nicht, der Speicher ist voll. Mach jetzt unter „Mehr“ eine Sicherung.');
+}
+/* Belegter Platz der App-Daten in Zeichen. Browser erlauben meist etwa 5 Mio. Zeichen pro Seite. */
+var STORE_LIMIT=5e6;
+function storageUsed(){var n=0;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||'').length;}}catch(e){}return n;}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){storageFail();}if(typeof SYNC!=='undefined'&&k.indexOf('trainingsplan-')===0&&k!=='trainingsplan-session-v2'&&k!=='trainingsplan-view'&&k!=='trainingsplan-sync-v1')SYNC.touch();}
 function nf(x){x=Math.round(x*100)/100;return String(x).replace('.',',');}
 function num(v){var n=parseFloat(String(v==null?'':v).replace(',','.'));return isNaN(n)?0:n;}
 function pad(n){return n<10?'0'+n:''+n;}
@@ -1127,7 +1149,7 @@ var SKEY='trainingsplan-session-v2';
 var S={on:0,day:'',start:0,end:0,phase:'set',restEnd:0,hold:0,total:0,min:0,pr:[],prNow:''};
 try{var sv0=JSON.parse(localStorage.getItem(SKEY)||'null');if(sv0&&typeof sv0==='object')for(var sk in S)if(sv0[sk]!=null)S[sk]=sv0[sk];}catch(e){}
 if(S.on&&Date.now()-S.start>8*3600*1000)S.on=0;
-function sSave(){try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}}
+function sSave(){try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){storageFail();}}
 var AC=null,WL=null,endArm=0,lastTick=0;
 function unlock(){try{var C=window.AudioContext||window.webkitAudioContext;if(C&&!AC)AC=new C();if(AC&&AC.state==='suspended')AC.resume();}catch(e){}}
 function wake(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){WL=l;}).catch(function(){});}catch(e){}}
@@ -1513,6 +1535,7 @@ function viewToday(){
   if(recent.length){
     h+='<section class="card2"><div class="c-h"><h3>Neue Rekorde</h3></div><ul class="prl">'+recent.map(function(p){return '<li><b>'+esc(p.n)+'</b><span>'+(p.kg>0?nf(p.kg)+' kg × '+nf(p.reps):nf(p.reps)+' Wdh.')+' · '+shortDate(p.date)+'</span></li>';}).join('')+'</ul></section>';
   }
+  if(!isStandalone()&&!SET.hideInstall)h+='<section class="note-card"><b>Als App installieren</b><p>Dann startet sie vom Startbildschirm, läuft ohne Internet und deine Daten sind sicherer.</p><div class="btns"><button class="lnk" data-act="nav" data-v="more" type="button">So geht’s</button><button class="lnk" data-act="hideInstall" type="button" style="color:var(--mute)">Ausblenden</button></div></section>';
   if(backupDue())h+='<section class="note-card warn"><b>Sicherung empfohlen</b><p>Deine Daten liegen nur in diesem Browser. Eine Sicherung dauert 5 Sekunden.</p><button class="lnk" data-act="nav" data-v="more" type="button">Zur Sicherung</button></section>';
   return h;
 }
@@ -1722,14 +1745,18 @@ function viewFood(){
 function applyTheme(){
   var r=document.documentElement;
   if(SET.theme==='light'||SET.theme==='dark')r.setAttribute('data-theme',SET.theme);else r.removeAttribute('data-theme');
+  var dark=SET.theme==='dark'||(SET.theme!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+  var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',dark?'#0d1117':'#f2f4f7');
 }
+if(window.matchMedia){var mqDark=matchMedia('(prefers-color-scheme: dark)');if(mqDark.addEventListener)mqDark.addEventListener('change',function(){applyTheme();});}
 function viewMore(){
   var bi=blockInfo(),lb=SET.lastBackup?new Date(SET.lastBackup):null;
   var h='<h1 class="h1">Mehr</h1>';
   h+='<section class="card2"><div class="c-h"><h3>Sicherung</h3></div><p class="c-p">'+(SYNC.on()?'Deine Daten werden automatisch in deiner privaten Cloud gesichert und sind auf jedem Gerät da, auf dem du angemeldet bist. Eine Datei-Sicherung ist trotzdem ein guter Zweitschutz.':'Alle Daten liegen nur in diesem Browser. Wechselst du das Handy oder löschst den Browser-Speicher, sind sie weg. Sichere sie darum ab und zu.')+'</p><div id="syncRow">'+SYNC.rowHtml()+'</div>'
     +'<p class="c-f'+(backupDue()?' warnt':'')+'">'+(lb?'Letzte Sicherung: '+lb.getDate()+'. '+MONS[lb.getMonth()]+' '+lb.getFullYear():'Noch keine Sicherung gemacht.')+(backupDue()?' Zeit für eine neue.':'')+'</p>'
     +'<div class="btns"><button class="btn" data-act="dl" type="button">Sicherung speichern</button><button class="btn ghost" data-act="copyBk" type="button">Als Text kopieren</button><button class="btn ghost" data-act="pickFile" type="button">Sicherung laden</button></div>'
-    +'<details class="fold2"><summary>Aus Text einfügen</summary><textarea id="pasteBk" class="note" rows="3" placeholder="Kopierte Sicherung hier einfügen"></textarea><button class="btn ghost" data-act="pasteBk" type="button">Laden</button></details></section>';
+    +'<details class="fold2"><summary>Aus Text einfügen</summary><textarea id="pasteBk" class="note" rows="3" placeholder="Kopierte Sicherung hier einfügen"></textarea><button class="btn ghost" data-act="pasteBk" type="button">Laden</button></details>'+storageLine()+'</section>';
+  h+=installCard();
   h+='<section class="card2"><div class="c-h"><h3>Darstellung und Ton</h3></div><div class="seg" role="group" aria-label="Farbschema">'+[['auto','Automatisch'],['light','Hell'],['dark','Dunkel']].map(function(t){return '<button type="button" data-act="theme" data-t="'+t[0]+'" aria-pressed="'+((SET.theme||'auto')===t[0])+'">'+t[1]+'</button>';}).join('')+'</div>'
     +'<div class="row"><span>Ton und Vibration im Training</span><button type="button" class="sw" role="switch" aria-checked="'+SND+'" data-act="toggleSnd" aria-label="Ton im Training"><i></i></button></div></section>';
   h+='<section class="card2"><div class="c-h"><h3>Ziele</h3></div><div class="frm"><label class="fl" for="goalp2">Proteinziel pro Tag (g)</label><div class="frm-r"><input class="in" id="goalp2" type="number" inputmode="numeric" min="30" max="400" value="'+SET.goalP+'"><button class="btn" data-act="goalSave2" type="button">Speichern</button></div></div></section>';
@@ -1739,7 +1766,7 @@ function viewMore(){
 }
 function downloadBackup(){
   var txt=exportData(),name='trainingsplan-sicherung-'+today()+'.json';
-  if(!window.claude||!claude.use){copyBackup();return;}
+  if(!window.claude||!claude.use){fileBackup(txt,name);return;}
   claude.use('downloads').then(function(d){
     if(!d){copyBackup();return;}
     return d.save({filename:name,data:txt}).then(function(){SET.lastBackup=Date.now();saveSet();render();toast('Sicherung gespeichert.');},function(e){
@@ -1747,6 +1774,27 @@ function downloadBackup(){
       toast('Speichern ging nicht. Nimm „Als Text kopieren“.');
     });
   }).catch(function(){toast('Speichern ging nicht. Nimm „Als Text kopieren“.');});
+}
+/* Sicherung als Datei. iPhone/iPad: über das Teilen-Menü („In Dateien sichern“),
+   weil Downloads in installierten Web-Apps dort unzuverlässig sind. Sonst normaler Download. */
+function isIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
+function backupDone(msg){SET.lastBackup=Date.now();saveSet();render();toast(msg);}
+function fileBackup(txt,name){
+  var file=null;
+  try{file=new File([txt],name,{type:'application/json'});}catch(e){}
+  if(isIOS()&&file&&navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],title:'Trainingsplan-Sicherung'}).then(function(){backupDone('Sicherung gespeichert.');},function(e){
+      if(e&&e.name==='AbortError')return;
+      toast('Teilen ging nicht. Nimm „Als Text kopieren“.');
+    });
+    return;
+  }
+  try{
+    var url=URL.createObjectURL(new Blob([txt],{type:'application/json'})),a=document.createElement('a');
+    a.href=url;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url);},10000);
+    backupDone('Sicherung heruntergeladen: '+name);
+  }catch(e){copyBackup();}
 }
 function copyBackup(){
   var txt=exportData();
@@ -1895,11 +1943,54 @@ $('sheet').addEventListener('click',function(ev){if(ev.target.classList.contains
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&!$('sheet').hidden)closeSheet();});
 setInterval(tickRest,250);
 
+/* ================= Installierbare App (PWA) ================= */
+var PWA={prompt:null,persisted:null};
+function isStandalone(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;}
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();PWA.prompt=e;if(view==='more'||view==='today')render();});
+window.addEventListener('appinstalled',function(){PWA.prompt=null;askPersist();render();});
+/* Bittet den Browser, die Daten nicht automatisch zu löschen (z. B. bei wenig Platz) */
+function askPersist(){
+  if(!navigator.storage||!navigator.storage.persist)return;
+  navigator.storage.persisted().then(function(p){return p||navigator.storage.persist();})
+    .then(function(ok){PWA.persisted=!!ok;if(view==='more')render();}).catch(function(){});
+}
+function checkPersist(){
+  if(!navigator.storage||!navigator.storage.persisted)return;
+  navigator.storage.persisted().then(function(p){PWA.persisted=p;if(view==='more')render();}).catch(function(){});
+}
+function installCard(){
+  var h='<section class="card2"><div class="c-h"><h3>App installieren</h3></div>';
+  if(isStandalone())return h+'<p class="c-p">Die App ist installiert und funktioniert auch ohne Internet.</p></section>';
+  h+='<p class="c-p">Auf dem Startbildschirm startet die App wie eine normale App, läuft ohne Internet und deine Daten sind besser geschützt.</p>';
+  if(PWA.prompt)h+='<button class="btn" data-act="install" type="button">App installieren</button>';
+  else if(isIOS())h+='<ol class="tips"><li>Öffne diese Seite in <b>Safari</b>.</li><li>Tippe auf <b>Teilen</b> (Quadrat mit Pfeil nach oben).</li><li>Wähle <b>Zum Home-Bildschirm</b> und tippe auf <b>Hinzufügen</b>.</li></ol>'
+    +'<p class="c-f warnt">Wichtig auf dem iPhone: Ohne Home-Bildschirm kann Safari deine Daten nach etwa 7 Tagen ohne Nutzung löschen.</p>';
+  else h+='<p class="c-p">Öffne das Browser-Menü (⋮ oder ≡) und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.</p>';
+  return h+'</section>';
+}
+function storageLine(){
+  var used=storageUsed(),pct=Math.round(used/STORE_LIMIT*100),full=pct>=80;
+  return '<p class="c-f'+(full?' warnt':'')+'">Speicher: '+Math.max(1,Math.round(used/1024))+' KB belegt, etwa '+pct+' % vom Platz im Browser.'
+    +(full?' Fast voll: mach eine Sicherung und lösche alte Einträge.':'')
+    +(PWA.persisted===true?' Vor automatischem Löschen geschützt.':(PWA.persisted===false?' Noch nicht vor automatischem Löschen geschützt'+(isStandalone()?'.':' (installiere die App).'):''))+'</p>';
+}
+ACT.install=function(){
+  var p=PWA.prompt;if(!p)return;
+  p.prompt();
+  (p.userChoice||Promise.resolve()).then(function(){PWA.prompt=null;render();});
+};
+ACT.hideInstall=function(){SET.hideInstall=1;saveSet();render();};
+
 /* ================= Start ================= */
 applyTheme();
 go(view,true);
 if(S.on){if(S.min)updateDock();else showWO();}
 SYNC.init();
+if(isStandalone())askPersist();else checkPersist();
+if(storageUsed()>STORE_LIMIT*.8)toast('Der Speicher ist fast voll. Mach unter „Mehr“ eine Sicherung.');
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
+}
 
 </script>
 </body>

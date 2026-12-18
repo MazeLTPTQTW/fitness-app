@@ -39,3 +39,7 @@ Die alten Quelldateien (`src/`, `build.py`) gibt es hier nicht: `index.html` ist
 Service Worker brauchen http(s), also nicht per Doppelklick öffnen, sondern einen lokalen
 Server im Ordner starten, z. B. `npx serve .` Der eingebaute Browser der Claude-App lässt
 keine Service Worker zu; Offline-Tests darum mit Playwright und dem installierten Chrome.
+
+## Online stellen (Netlify)
+`node tools/make-dist.js` erzeugt `dist/` (nur App-Dateien, nicht in Git). Diesen Ordner bei
+Netlify hochladen (Site → Deploys → Ordner hineinziehen). Code und Daten bleiben privat.

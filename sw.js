@@ -6,7 +6,7 @@
    Die Liste unten erzeugt `node tools/make-sw.js`. Nach neuen oder geänderten Bildern neu ausführen. */
 
 // ASSETS-START
-const VERSION = '7da3fd1f0c00';
+const VERSION = '530ba6c37ce1';
 const ASSETS = [
   "./",
   "./index.html",

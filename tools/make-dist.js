@@ -16,3 +16,9 @@ for (const d of ['fonts', 'icons', 'img']) fs.cpSync(path.join(root, d), path.jo
 let n = 0, bytes = 0;
 (function walk(p) { for (const e of fs.readdirSync(p, { withFileTypes: true })) { const q = path.join(p, e.name); if (e.isDirectory()) walk(q); else { n++; bytes += fs.statSync(q).size; } } })(dist);
 console.log('dist/: ' + n + ' Dateien, ' + (bytes / 1048576).toFixed(1) + ' MB');
+
+// Zusätzlich als ZIP (dist.zip) für das Hochladen bei Netlify. Windows 10/11 bringt tar mit.
+const zip = path.join(root, 'dist.zip');
+fs.rmSync(zip, { force: true });
+execFileSync(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe'), ['-a', '-c', '-f', zip, '-C', dist, '.'], { stdio: 'inherit' });
+console.log('dist.zip: ' + (fs.statSync(zip).size / 1048576).toFixed(1) + ' MB');

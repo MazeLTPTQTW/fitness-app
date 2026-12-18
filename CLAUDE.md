@@ -40,6 +40,9 @@ Service Worker brauchen http(s), also nicht per Doppelklick öffnen, sondern ein
 Server im Ordner starten, z. B. `npx serve .` Der eingebaute Browser der Claude-App lässt
 keine Service Worker zu; Offline-Tests darum mit Playwright und dem installierten Chrome.
 
-## Online stellen (Netlify)
-`node tools/make-dist.js` erzeugt `dist/` (nur App-Dateien, nicht in Git). Diesen Ordner bei
-Netlify hochladen (Site → Deploys → Ordner hineinziehen). Code und Daten bleiben privat.
+## Online (GitHub Pages)
+Live: https://mazeltptqtw.github.io/fitness-app/ (Repository MazeLTPTQTW/fitness-app, öffentlich).
+GitHub Pages baut direkt aus `main`, Ordner `/`. Update = committen und `git push`, nach etwa
+1 Minute ist es online. Vorher `node tools/make-sw.js` ausführen, damit Handys die neue Fassung laden.
+`.nojekyll` sorgt dafür, dass GitHub die Dateien unverändert ausliefert.
+`tools/make-dist.js` (dist/ und dist.zip) war für Netlify und wird nicht mehr gebraucht.

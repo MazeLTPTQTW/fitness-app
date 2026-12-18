@@ -6,7 +6,7 @@
    Die Liste unten erzeugt `node tools/make-sw.js`. Nach neuen oder geänderten Bildern neu ausführen. */
 
 // ASSETS-START
-const VERSION = '530ba6c37ce1';
+const VERSION = '83d7ee8e8168';
 const ASSETS = [
   "./",
   "./index.html",
@@ -166,6 +166,11 @@ self.addEventListener('fetch', (ev) => {
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
 
   if (req.mode === 'navigate') {
+    // Ohne Netz gar nicht erst fragen (sonst zeigt das iPhone eine Flugmodus-Meldung)
+    if (self.navigator && self.navigator.onLine === false) {
+      ev.respondWith(caches.match(PAGE).then((hit) => hit || fetch(req)));
+      return;
+    }
     ev.respondWith(
       fromNetwork(req, 4000)
         .then((res) => {

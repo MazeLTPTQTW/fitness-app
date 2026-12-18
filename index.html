@@ -190,7 +190,7 @@ body.hasdock .wrap{padding-bottom:110px}
 :root{--navh:60px;--warn:#b4590a;--warn-bg:#fff3e2;--warn-line:#f1c58b}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--warn:#f0b429;--warn-bg:#2a2210;--warn-line:#5a4713}}
 :root[data-theme="dark"]{--warn:#f0b429;--warn-bg:#2a2210;--warn-line:#5a4713}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;touch-action:manipulation}/* kein Zoom bei schnellem Doppeltippen, Zoomen mit zwei Fingern geht weiter */
 body{overscroll-behavior-y:none}
 button{font-family:inherit}
 .wrap{max-width:640px;margin:0 auto;padding:20px 16px calc(var(--navh) + 36px + env(safe-area-inset-bottom))}
@@ -1987,7 +1987,8 @@ if(S.on){if(S.min)updateDock();else showWO();}
 SYNC.init();
 if(isStandalone())askPersist();else checkPersist();
 if(storageUsed()>STORE_LIMIT*.8)toast('Der Speicher ist fast voll. Mach unter „Mehr“ eine Sicherung.');
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+/* Nur mit Netz nach Updates fragen: ohne Netz zeigt das iPhone sonst „Flugmodus ausschalten …“ */
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&navigator.onLine!==false){
   window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
 }
 

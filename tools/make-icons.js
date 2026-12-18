@@ -1,37 +1,34 @@
 // Erzeugt die App-Icons (PNG) ohne zusätzliche Pakete: node tools/make-icons.js
-// Motiv: schräge weiße Hantel auf Farbverlauf (Blau nach Violett) mit hellem Kreis. Alles liegt in der sicheren Mitte,
+// Motiv: flache Langhantel von der Seite, helle Stange, orange Scheiben, dunkler Grund. Alles liegt in der sicheren Mitte,
 // damit das Icon auch als "maskable" (rund oder abgerundet zugeschnitten) passt.
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const BG = [0x2b, 0x4e, 0xff];   // oben links
-const BG2 = [0x8a, 0x2b, 0xe2];  // unten rechts
-const ANGLE = -35 * Math.PI / 180, ZOOM = 1.12;
-const FG = [0xff, 0xff, 0xff];
-// Rechtecke mit runden Ecken im 512er-Raster: [x, y, Breite, Höhe, Radius]
+const BG = [0x13, 0x15, 0x18];      // fast schwarz
+const BAR = [0xec, 0xe8, 0xe1];     // gebrochenes Weiß
+const PLATE = [0xff, 0x5a, 0x1f];   // Signal-Orange (Akzentfarbe der App)
+// Flache Formen im 512er-Raster, später gezeichnete liegen oben: [x, y, Breite, Höhe, Radius, Farbe]
 const SHAPES = [
-  [136, 244, 240, 24, 6],   // Stange
-  [150, 176, 36, 160, 12],  // innere Scheibe links
-  [326, 176, 36, 160, 12],  // innere Scheibe rechts
-  [120, 204, 30, 104, 10],  // äußere Scheibe links
-  [362, 204, 30, 104, 10],  // äußere Scheibe rechts
-  [104, 238, 16, 36, 6],    // Ende links
-  [392, 238, 16, 36, 6],    // Ende rechts
+  [100, 247, 312, 18, 4, BAR],     // Stange
+  [128, 196, 32, 120, 6, PLATE],   // äußere Scheibe links
+  [352, 196, 32, 120, 6, PLATE],   // äußere Scheibe rechts
+  [160, 166, 36, 180, 6, PLATE],   // große Scheibe links
+  [316, 166, 36, 180, 6, PLATE],   // große Scheibe rechts
+  [198, 234, 14, 44, 3, BAR],      // Verschluss links
+  [300, 234, 14, 44, 3, BAR],      // Verschluss rechts
 ];
 
-function inside(qx, qy) {
-  // Punkt zurückdrehen und skalieren, damit die Hantel schräg und etwas größer erscheint
-  const dx = (qx - 256) / ZOOM, dy = (qy - 256) / ZOOM;
-  const px = 256 + dx * Math.cos(-ANGLE) - dy * Math.sin(-ANGLE);
-  const py = 256 + dx * Math.sin(-ANGLE) + dy * Math.cos(-ANGLE);
-  for (const [x, y, w, h, r] of SHAPES) {
+// Farbe der obersten Form an diesem Punkt, sonst null
+function colorAt(px, py) {
+  let c = null;
+  for (const [x, y, w, h, r, col] of SHAPES) {
     if (px < x || px > x + w || py < y || py > y + h) continue;
     const cx = Math.min(Math.max(px, x + r), x + w - r);
     const cy = Math.min(Math.max(py, y + r), y + h - r);
-    if ((px - cx) ** 2 + (py - cy) ** 2 <= r * r) return true;
+    if ((px - cx) ** 2 + (py - cy) ** 2 <= r * r) c = col;
   }
-  return false;
+  return c;
 }
 
 function crc32(buf) {
@@ -56,17 +53,14 @@ function png(size) {
   for (let y = 0; y < size; y++) {
     raw[y * (size * 3 + 1)] = 0;
     for (let x = 0; x < size; x++) {
-      let hit = 0;
+      const acc = [0, 0, 0];
       for (let sy = 0; sy < SS; sy++)
-        for (let sx = 0; sx < SS; sx++)
-          if (inside((x + (sx + 0.5) / SS) * scale, (y + (sy + 0.5) / SS) * scale)) hit++;
-      const a = hit / (SS * SS), o = y * (size * 3 + 1) + 1 + x * 3;
-      const X = (x + 0.5) * scale, Y = (y + 0.5) * scale, t = Math.min(1, Math.max(0, (X + Y) / 1024));
-      const ring = Math.hypot(X - 256, Y - 256) < 168 ? 0.12 : 0;  // heller Kreis hinter der Hantel
-      for (let i = 0; i < 3; i++) {
-        let bg = BG[i] + (BG2[i] - BG[i]) * t; bg += (255 - bg) * ring;
-        raw[o + i] = Math.round(bg + (FG[i] - bg) * a);
-      }
+        for (let sx = 0; sx < SS; sx++) {
+          const c = colorAt((x + (sx + 0.5) / SS) * scale, (y + (sy + 0.5) / SS) * scale) || BG;
+          for (let i = 0; i < 3; i++) acc[i] += c[i];
+        }
+      const o = y * (size * 3 + 1) + 1 + x * 3;
+      for (let i = 0; i < 3; i++) raw[o + i] = Math.round(acc[i] / (SS * SS));
     }
   }
   const ihdr = Buffer.alloc(13);

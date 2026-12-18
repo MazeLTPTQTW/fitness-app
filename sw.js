@@ -6,7 +6,7 @@
    Die Liste unten erzeugt `node tools/make-sw.js`. Nach neuen oder geänderten Bildern neu ausführen. */
 
 // ASSETS-START
-const VERSION = '607fd3be0148';
+const VERSION = '36b6eda49344';
 const ASSETS = [
   "./",
   "./index.html",
@@ -143,7 +143,8 @@ const CACHE = 'tp-cache-' + VERSION;
 const PAGE = new URL('./index.html', self.registration.scope).href;
 
 self.addEventListener('install', (ev) => {
-  ev.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // cache: 'reload' = am Browser-Zwischenspeicher vorbei, damit wirklich die neue Fassung gespeichert wird
+  ev.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (ev) => {
@@ -157,7 +158,8 @@ self.addEventListener('activate', (ev) => {
 function fromNetwork(req, ms) {
   return new Promise((resolve, reject) => {
     const t = setTimeout(() => reject(new Error('timeout')), ms);
-    fetch(req).then((res) => { clearTimeout(t); resolve(res); }, (err) => { clearTimeout(t); reject(err); });
+    // no-cache: beim Server nachfragen, ob es eine neuere Fassung gibt (GitHub erlaubt sonst 10 Min. alte Kopien)
+    fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => { clearTimeout(t); resolve(res); }, (err) => { clearTimeout(t); reject(err); });
   });
 }
 

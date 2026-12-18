@@ -5,6 +5,15 @@ const path = require('path');
 const crypto = require('crypto');
 
 const root = path.join(__dirname, '..');
+
+// App-Stand (Datum und Uhrzeit) in index.html eintragen, wird unter „Mehr“ angezeigt
+const idxPath = path.join(root, 'index.html');
+const now = new Date(), p2 = (n) => String(n).padStart(2, '0');
+const build = p2(now.getDate()) + '.' + p2(now.getMonth() + 1) + '.' + now.getFullYear() + ', ' + p2(now.getHours()) + ':' + p2(now.getMinutes()) + ' Uhr';
+const idx = fs.readFileSync(idxPath, 'utf8');
+const idx2 = idx.replace(/var APP_BUILD='[^']*';/, "var APP_BUILD='" + build + "';");
+if (idx2 === idx && !idx.includes("var APP_BUILD='" + build + "';")) throw new Error('APP_BUILD in index.html nicht gefunden');
+fs.writeFileSync(idxPath, idx2);
 const files = ['index.html', 'manifest.json'];
 for (const dir of ['fonts', 'icons', 'img']) {
   for (const f of fs.readdirSync(path.join(root, dir)).sort()) {

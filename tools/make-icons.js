@@ -1,11 +1,13 @@
 // Erzeugt die App-Icons (PNG) ohne zusätzliche Pakete: node tools/make-icons.js
-// Motiv: weiße Hantel auf blauem Grund. Alles liegt in der sicheren Mitte,
+// Motiv: schräge weiße Hantel auf Farbverlauf (Blau nach Violett) mit hellem Kreis. Alles liegt in der sicheren Mitte,
 // damit das Icon auch als "maskable" (rund oder abgerundet zugeschnitten) passt.
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const BG = [0x2b, 0x4e, 0xff];
+const BG = [0x2b, 0x4e, 0xff];   // oben links
+const BG2 = [0x8a, 0x2b, 0xe2];  // unten rechts
+const ANGLE = -35 * Math.PI / 180, ZOOM = 1.12;
 const FG = [0xff, 0xff, 0xff];
 // Rechtecke mit runden Ecken im 512er-Raster: [x, y, Breite, Höhe, Radius]
 const SHAPES = [
@@ -18,7 +20,11 @@ const SHAPES = [
   [392, 238, 16, 36, 6],    // Ende rechts
 ];
 
-function inside(px, py) {
+function inside(qx, qy) {
+  // Punkt zurückdrehen und skalieren, damit die Hantel schräg und etwas größer erscheint
+  const dx = (qx - 256) / ZOOM, dy = (qy - 256) / ZOOM;
+  const px = 256 + dx * Math.cos(-ANGLE) - dy * Math.sin(-ANGLE);
+  const py = 256 + dx * Math.sin(-ANGLE) + dy * Math.cos(-ANGLE);
   for (const [x, y, w, h, r] of SHAPES) {
     if (px < x || px > x + w || py < y || py > y + h) continue;
     const cx = Math.min(Math.max(px, x + r), x + w - r);
@@ -55,7 +61,12 @@ function png(size) {
         for (let sx = 0; sx < SS; sx++)
           if (inside((x + (sx + 0.5) / SS) * scale, (y + (sy + 0.5) / SS) * scale)) hit++;
       const a = hit / (SS * SS), o = y * (size * 3 + 1) + 1 + x * 3;
-      for (let i = 0; i < 3; i++) raw[o + i] = Math.round(BG[i] + (FG[i] - BG[i]) * a);
+      const X = (x + 0.5) * scale, Y = (y + 0.5) * scale, t = Math.min(1, Math.max(0, (X + Y) / 1024));
+      const ring = Math.hypot(X - 256, Y - 256) < 168 ? 0.12 : 0;  // heller Kreis hinter der Hantel
+      for (let i = 0; i < 3; i++) {
+        let bg = BG[i] + (BG2[i] - BG[i]) * t; bg += (255 - bg) * ring;
+        raw[o + i] = Math.round(bg + (FG[i] - bg) * a);
+      }
     }
   }
   const ihdr = Buffer.alloc(13);
